@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAppState } from '../state'
 import { useScript } from '../script'
 import type { Level } from '../content'
@@ -8,34 +8,60 @@ import { Toggle } from './Toggle'
 
 const image = (s: string) => `${import.meta.env.BASE_URL}landing/${s}.webp`
 
-/** A skeleton with a magnifier: the organs show through the lens. Until touched, the lens drifts slowly by itself. */
+/**
+ * A skeleton with a magnifier: the organs show through the lens, which drifts slowly by itself.
+ * A mouse takes the lens by moving over the figure and lets go with a click; a finger holds it only while touching.
+ */
 function LensBody() {
   const frame = useRef<HTMLDivElement>(null)
-  const touched = useRef(false)
+  const lens = useRef({ x: 48, y: 30, held: false, released: false })
+  const [held, setHeld] = useState(false)
+
+  const place = (x: number, y: number) => {
+    Object.assign(lens.current, { x, y })
+    frame.current!.style.setProperty('--x', `${x}%`)
+    frame.current!.style.setProperty('--y', `${y}%`)
+  }
+  const hold = (on: boolean) => { lens.current.held = on; setHeld(on) }
+
   useEffect(() => {
-    const el = frame.current!
-    const place = (x: number, y: number) => { el.style.setProperty('--x', `${x}%`); el.style.setProperty('--y', `${y}%`) }
-    place(48, 30)
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    place(lens.current.x, lens.current.y)
+    if (held || matchMedia('(prefers-reduced-motion: reduce)').matches) return
     let id = 0
-    const startTime = performance.now()
+    let last = performance.now()
     const step = (now: number) => {
-      if (touched.current) return
-      const t = (now - startTime) / 1000
-      place(48 + 5 * Math.sin(t * 0.4), 30 + 7 * Math.sin(t * 0.27))
+      const dt = Math.min((now - last) / 1000, 0.1), t = now / 1000
+      last = now
+      // Eases towards the drifting path, so the lens glides on from wherever it was let go.
+      const k = 1 - Math.exp(-dt * 0.5), { x, y } = lens.current
+      place(x + (48 + 5 * Math.sin(t * 0.4) - x) * k, y + (30 + 7 * Math.sin(t * 0.27) - y) * k)
       id = requestAnimationFrame(step)
     }
     id = requestAnimationFrame(step)
     return () => cancelAnimationFrame(id)
-  }, [])
-  const move = (e: React.PointerEvent) => {
-    touched.current = true
+  }, [held])
+
+  const follow = (e: React.PointerEvent) => {
     const r = frame.current!.getBoundingClientRect()
-    frame.current!.style.setProperty('--x', `${((e.clientX - r.left) / r.width) * 100}%`)
-    frame.current!.style.setProperty('--y', `${((e.clientY - r.top) / r.height) * 100}%`)
+    place(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100)
   }
+  const isMouse = (e: React.PointerEvent) => e.pointerType === 'mouse'
+  const onMove = (e: React.PointerEvent) => {
+    // After a click the mouse has to leave the figure, or click again, to take the lens back.
+    if (isMouse(e) && !lens.current.held && !lens.current.released) hold(true)
+    if (lens.current.held) follow(e)
+  }
+  const onDown = (e: React.PointerEvent) => {
+    const letGo = isMouse(e) && lens.current.held
+    lens.current.released = letGo
+    hold(!letGo)
+    if (!letGo) follow(e)
+  }
+  const onLift = (e: React.PointerEvent) => { if (!isMouse(e)) hold(false) }
+
   return (
-    <div ref={frame} className="lens-body" onPointerMove={move} onPointerDown={move} aria-hidden="true">
+    <div ref={frame} className="lens-body" data-held={held} aria-hidden="true" onPointerMove={onMove} onPointerDown={onDown}
+      onPointerUp={onLift} onPointerCancel={onLift} onPointerLeave={(e) => { onLift(e); lens.current.released = false }}>
       <img className="lens-body-base" src={image('skeleton')} alt="" width={1000} height={2100} draggable={false} />
       <img className="lens-body-inside" src={image('organs')} alt="" width={1000} height={2100} draggable={false} />
       <div className="lens" />
