@@ -5,6 +5,6 @@ import '@fontsource-variable/sofia-sans/wght-italic.css'
 import '@fontsource-variable/sofia-sans-condensed/wght.css'
 import './index.css'
 import App from './App'
-import { Granica, NestoNijeURedu } from './delovi/Granica'
+import { ErrorBoundary, CrashScreen } from './components/ErrorBoundary'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><Granica umesto={<NestoNijeURedu />}><App /></Granica></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><ErrorBoundary fallback={<CrashScreen />}><App /></ErrorBoundary></StrictMode>)

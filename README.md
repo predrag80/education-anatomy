@@ -1,82 +1,55 @@
 # Telopis
 
-Interaktivni 3D atlas ljudskog tela na srpskom, za osnovnu i srednju školu.
-Klik na kost, mišić ili organ prikazuje opis za izabrani nivo.
+An interactive 3D atlas of the human body in Serbian, for elementary and high school.
+Clicking a bone, muscle or organ shows a description for the chosen level.
 
-## Pokretanje
+Code, file names and docs are in English. Everything pupils see or hear is in Serbian.
 
-Potreban je Node 22.18 ili noviji.
+## Getting started
+
+Requires Node 22.18 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Otvori adresu koju terminal ispiše, obično http://localhost:5173.
+Open the address printed in the terminal, usually http://localhost:5173.
 
-| Komanda | Šta radi |
+| Command | What it does |
 |---|---|
-| `npm run build` | Pravi verziju za objavljivanje u folderu `dist` |
-| `npm run preview` | Prikazuje tu verziju lokalno |
-| `npm run proveri` | Proverava da svaki deo modela ima opis i da su sve veze ispravne |
+| `npm run build` | Builds the production version into `dist` |
+| `npm run preview` | Serves that version locally |
+| `npm run check` | Checks that every model part has a description and that all relations are valid |
 
-## Čitanje naglas na srpskom
+## Reading aloud in Serbian
 
-Dugme „Čitaj naglas“ pušta snimke napravljene srpskim glasovima Microsoft Azure. Dok snimaka nema, čita samo ako uređaj ima pravi srpski glas, a inače se dugme ne prikazuje.
+The "Čitaj naglas" button plays recordings made with the Serbian voices of Microsoft Azure. Without recordings it reads only if the device has a real Serbian voice; otherwise the button is hidden.
 
-1. U Azure portalu napravi „Speech“ resurs, paket F0 (besplatan do pola miliona znakova mesečno).
-2. Kopiraj `.env.example` u `.env.local` i upiši ključ i region. Ključ ne ide na git i ne ulazi u aplikaciju.
-3. `npm run snimi-glas -- --proba` snima samo butnu kost, da čuješ kako zvuči.
-4. `npm run snimi-glas` snima sve. Posle izmene tekstova pokreni ponovo, snima samo ono što se promenilo.
-5. `npm run snimi-glas -- --odgovori` snima i ponuđene odgovore uz pitanja. Dok nisu snimljeni, tutor čita samo pitanje.
-6. `npm run snimi-glas -- --stanje` pokazuje koliko je znakova potrošeno ovog meseca. Snimanje samo staje pre limita.
+1. In the Azure portal create a "Speech" resource, tier F0 (free up to half a million characters a month).
+2. Copy `.env.example` to `.env.local` and fill in the key and region. The key never goes to git or into the app.
+3. `npm run record-voice -- --sample` records only the thigh bone, to hear how it sounds.
+4. `npm run record-voice` records everything. After changing texts run it again; it records only what changed.
+5. `npm run record-voice -- --answers` also records the multiple-choice answers. Until then the tutor reads only the question.
+6. `npm run record-voice -- --usage` shows how many characters were used this month. Recording stops by itself before the limit.
 
-## Gde se šta menja
+## Where to change what
 
-| Šta | Gde |
+| What | Where |
 |---|---|
-| Opisi kostiju | `src/sadrzaj/skelet.ts` |
-| Opisi mišića | `src/sadrzaj/misici.ts` |
-| Opisi organa | `src/sadrzaj/organi.ts` |
-| Izgled nastavnika | `src/delovi/Lik.tsx` (pokreti su u `src/index.css`) |
-| Šta nastavnik govori | `src/delovi/Nastavnik.tsx`, kratka pitanja u `src/pitanja.ts` |
-| Pitanja za razmišljanje | `src/sadrzaj/pitanja/` |
-| Rad srca i pluća | `src/ritam.ts` (puls i disanje), `src/delovi/Pokret.tsx` (kako se delovi pomeraju), `src/sadrzaj/rad.ts` (tekst) |
-| Čitanje naglas | `src/glas.ts` |
-| Naslovna strana | `src/delovi/Naslovna.tsx`, slike u `public/naslovna/` |
-| Boje i fontovi | `src/index.css` |
-| 3D prikaz, klik i kamera | `src/delovi/Scena.tsx` |
-| Pravila kviza | `src/stanje.ts` |
+| Bone, muscle and organ descriptions | `src/content/skeleton.ts`, `muscles.ts`, `organs.ts` |
+| Questions | `src/content/questions/`, short ones in `src/questions.ts` |
+| Tutor's looks | `src/components/Character.tsx` (movements are in `src/index.css`) |
+| Tutor's dialogue | `src/components/Tutor.tsx` |
+| Landing page | `src/components/Landing.tsx` |
+| Heart and lung activity | `src/rhythm.ts` (pulse and breathing), `src/components/Animated.tsx` (how parts move), `src/content/activity.ts` (text) |
+| Reading aloud | `src/voice.ts` |
 
-Tekst se piše samo latinicom, a ćirilica nastaje sama (`src/pismo.ts`).
-Latinski nazivi u polju `latinski` se ne preslovljavaju. Ako se latinska reč pojavi u opisu, dodaj je u listu `ostaju`.
+## Deployment and security
 
-`lak: true` znači da se deo pojavljuje u kvizu za osnovnu školu.
+The app is static: run `npm ci && npm run build` and publish the `dist` folder. There is no server, account, cookie or tracking. The browser remembers only the level, script, tutor and whether the voice is on.
 
-## Dodavanje novog dela ili sistema
-
-1. Preuzmi modele: `git clone --depth 1 https://github.com/Kevin-Mattheus-Moerman/BodyParts3D.git` (preko 1 GB).
-2. Preuzmi i raspakuj [HuBMAP ženski model](https://cdn.humanatlas.io/hra-releases/v2.0/models/3d-vh-f-united.glb.7z) (oko 80 MB). Skripta ga traži zbog ženskih organa.
-3. U `scripts/mapa-modela.json` dodaj deo i oznake njegovih STL fajlova. Strane su `d` (desna), `l` (leva) i `s` (srednja), a za polne organe se dodaje `__m` ili `__z`.
-4. Pokreni `node --max-old-space-size=6000 scripts/napravi-modele.mjs putanja/do/BodyParts3D/assets/BodyParts3D_data/stl putanja/do/3d-vh-f-united.glb`.
-5. Dodaj opis sa istim `id` u `src/sadrzaj` i pokreni `npm run proveri`.
-
-Za potpuno nov sistem dodaj i njegov naziv u `tipovi.ts`, `sadrzaj/index.ts`, `App.tsx` i `BUDZET` u skripti.
-
-## Pre upotrebe u nastavi
-
-Opise treba da pregleda nastavnik biologije i uskladi ih sa programom.
-
-## Licenca modela
-
-3D modeli su iz BodyParts3D (CC BY-SA 2.1 JP), a ženski polni organi iz HuBMAP-a (CC BY 4.0) (vidi `public/modeli/LICENCA.md`).
-Potpis u aplikaciji mora da ostane vidljiv.
-
-## Objavljivanje i bezbednost
-
-Aplikacija je statička: `npm ci && npm run build`, pa se objavljuje folder `dist`. Nema servera, naloga, kolačića ni praćenja. U pregledaču pamti samo nivo, pismo, tutora i da li je glas uključen.
-
-- `public/_headers` sadrži bezbednosna pravila koja Cloudflare Pages i Netlify primenjuju sami. Na drugom hostingu ista pravila treba uneti u njegovom formatu. Aplikacija sme da učitava samo sopstvene fajlove, pa dodavanje spoljnog servisa traži izmenu `Content-Security-Policy`.
-- `public/404.html` je potreban da nepostojeći fajl vrati pravu grešku. Bez njega bi pregledač mogao da zapamti pogrešan snimak glasa.
-- Azure ključ postoji samo u `.env.local` i koristi ga samo skripta za snimanje. Nikad ga ne upisuj u promenljivu koja počinje sa `VITE_`, jer takve ulaze u aplikaciju.
-- Pre svake objave: `npm audit`, `npm run proveri` i `npm run build`.
+- `public/_headers` holds the security rules that Cloudflare Pages and Netlify apply automatically. On another host, enter the same rules in its format. The app may load only its own files, so adding an external service requires a change to `Content-Security-Policy`.
+- `public/404.html` makes a missing file return a real error. Without it the browser could cache a wrong voice recording.
+- The Azure key exists only in `.env.local` and is used only by the recording script. Never put it in a variable starting with `VITE_`, because those end up in the app.
+- Before every release: `npm audit`, `npm run check` and `npm run build`.

@@ -7,30 +7,30 @@ export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // Posle prvog otvaranja aplikacija radi i bez interneta.
+    // After the first visit the app also works offline.
     VitePWA({
       registerType: 'autoUpdate',
       workbox: { globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,glb}'], maximumFileSizeToCacheInBytes: 5_000_000,
-        globIgnores: ['glas/**', '404.html'],
-        // Snimci su preveliki da se svi preuzmu odjednom, pa se pamte oni koji su jednom pušteni.
+        globIgnores: ['voice/**', '404.html'],
+        // The recordings are too large to download at once, so only those already played are cached.
         runtimeCaching: [
-          { urlPattern: /\/glas\/.*\.mp3$/, handler: 'CacheFirst', options: { cacheName: 'glas', expiration: { maxEntries: 600 } } },
-          { urlPattern: /\/glas\/spisak\.json$/, handler: 'NetworkFirst', options: { cacheName: 'glas-spisak' } },
+          { urlPattern: /\/voice\/.*\.mp3$/, handler: 'CacheFirst', options: { cacheName: 'voice', expiration: { maxEntries: 600 } } },
+          { urlPattern: /\/voice\/index\.json$/, handler: 'NetworkFirst', options: { cacheName: 'voice-index' } },
         ] },
       manifest: {
         name: 'Telopis: 3D atlas ljudskog tela', short_name: 'Telopis', lang: 'sr-Latn', display: 'standalone',
         description: 'Interaktivni 3D atlas ljudskog tela na srpskom',
         background_color: '#1d5445', theme_color: '#1d5445',
         icons: [
-          { src: 'ikona-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'ikona-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
         ],
       },
     }),
   ],
   build: {
     chunkSizeWarningLimit: 1200,
-    // Licence biblioteka moraju da idu uz aplikaciju.
-    license: { fileName: 'licence-koda.md' },
+    // Library licences must ship with the app.
+    license: { fileName: 'third-party-licenses.md' },
   },
 })

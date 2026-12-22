@@ -1,12 +1,12 @@
 {
-  "name": "anatomija",
+  "name": "telopis",
   "version": "0.1.0",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "proveri": "node scripts/proveri-sadrzaj.mjs",
-    "snimi-glas": "node --env-file-if-exists=.env.local scripts/snimi-glas.mjs"
+    "check": "node scripts/check-content.mjs",
+    "record-voice": "node --env-file-if-exists=.env.local scripts/record-voice.mjs"
   },
   "dependencies": {
     "@fontsource-variable/sofia-sans": "^5.3.1",
