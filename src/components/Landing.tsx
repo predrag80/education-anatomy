@@ -1,12 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { useAppState } from '../state'
 import { useScript } from '../script'
-import type { Level } from '../content'
+import { findPart, type Level } from '../content'
+import { questions } from '../content/questions'
 import { Character } from './Character'
 import { Credits } from './Credits'
 import { Toggle } from './Toggle'
 
 const image = (s: string) => `${import.meta.env.BASE_URL}landing/${s}.webp`
+
+/** Where the organs are on the picture, in percent of its width and height. */
+const ORGANS: [id: string, x: number, y: number][] = [
+  ['cerebrum', 46, 3.5], ['trachea', 47.5, 16], ['lungs', 41, 24.5], ['heart', 53, 25.5], ['diaphragm', 37, 32],
+  ['liver', 49, 31], ['stomach', 54, 33.2], ['small-intestine', 51, 42], ['large-intestine', 38, 41], ['bladder', 47, 50],
+]
+/** Distance on the picture, which is 2.1 times taller than wide. */
+const distance = (x: number, y: number, [, ox, oy]: (typeof ORGANS)[number]) => Math.hypot(x - ox, (y - oy) * 2.1)
+function organUnder(x: number, y: number, current: string | null) {
+  // The current organ wins ties, so the name does not flicker at the border between two.
+  const score = (o: (typeof ORGANS)[number]) => distance(x, y, o) - (o[0] === current ? 2 : 0)
+  const nearest = ORGANS.reduce((a, b) => (score(b) < score(a) ? b : a))
+  return distance(x, y, nearest) < 15 ? nearest[0] : null
+}
+
+/** Parts whose elementary question makes sense on its own. A new one is shown every day. */
+const TEASERS = ['cerebrum', 'patella', 'heart', 'stomach', 'orbicularis-oculi', 'facial-muscles', 'intervertebral-discs', 'brainstem']
+const teaserOfTheDay = () => TEASERS[Math.floor(Date.now() / 86_400_000) % TEASERS.length]
 
 /**
  * A skeleton with a magnifier: the organs show through the lens, which drifts slowly by itself.
@@ -16,11 +35,14 @@ function LensBody() {
   const frame = useRef<HTMLDivElement>(null)
   const lens = useRef({ x: 48, y: 30, held: false, released: false })
   const [held, setHeld] = useState(false)
+  const [organ, setOrgan] = useState<string | null>(null)
+  const t = useScript()
 
   const place = (x: number, y: number) => {
     Object.assign(lens.current, { x, y })
     frame.current!.style.setProperty('--x', `${x}%`)
     frame.current!.style.setProperty('--y', `${y}%`)
+    setOrgan((now) => organUnder(x, y, now))
   }
   const hold = (on: boolean) => { lens.current.held = on; setHeld(on) }
 
@@ -63,8 +85,17 @@ function LensBody() {
     <div ref={frame} className="lens-body" data-held={held} aria-hidden="true" onPointerMove={onMove} onPointerDown={onDown}
       onPointerUp={onLift} onPointerCancel={onLift} onPointerLeave={(e) => { onLift(e); lens.current.released = false }}>
       <img className="lens-body-base" src={image('skeleton')} alt="" width={1000} height={2100} draggable={false} />
-      <img className="lens-body-inside" src={image('organs')} alt="" width={1000} height={2100} draggable={false} />
+      <div className="lens-body-inside">
+        <img src={image('organs')} alt="" width={1000} height={2100} draggable={false} />
+        {/* The same picture again, cut down to the heart, so that only the heart moves. */}
+        <img src={image('organs')} alt="" width={1000} height={2100} draggable={false} className="lens-heart" data-beating={organ === 'heart'} />
+      </div>
       <div className="lens" />
+      {organ && (
+        <div className="lens-name" data-organ={organ}>
+          <div className="part-label"><i /><span>{t(findPart(organ).name)}</span></div>
+        </div>
+      )}
     </div>
   )
 }
@@ -72,11 +103,12 @@ function LensBody() {
 export function Landing() {
   const t = useScript()
   const script = useAppState((s) => s.script)
-  const { setScript, setLevel, enterAtlas } = useAppState.getState()
+  const { setScript, setLevel, enterAtlas, askAbout } = useAppState.getState()
   // The 3D part starts loading while the pupil looks at the landing page.
   useEffect(() => { void import('./Scene') }, [])
+  const [teaser] = useState(teaserOfTheDay)
   const begin = (level: Level) => { setLevel(level); enterAtlas() }
-  const buttonClass = 'min-h-14 flex-1 px-4 text-lg font-bold md:min-h-16 md:flex-none md:px-8 md:text-xl'
+  const buttonClass = 'min-h-14 flex-1 px-4 text-lg font-bold md:min-h-16 md:flex-none md:px-5 md:text-xl xl:px-8'
 
   return (
     <main className="landing">
@@ -96,12 +128,18 @@ export function Landing() {
         </div>
       </div>
       <div className="landing-figure"><LensBody /></div>
-      <div className="landing-start">
-        <h2 className="text-lg font-semibold">{t('U koju školu ideš?')}</h2>
-        <div className="mt-2.5 flex gap-3">
-          <button type="button" onClick={() => begin('elementary')} className={`${buttonClass} bg-board text-chalk hover:bg-board-dark`}>{t('Osnovna')}</button>
-          <button type="button" onClick={() => begin('high')} className={`${buttonClass} bg-board text-chalk hover:bg-board-dark`}>{t('Srednja')}</button>
+      <div className="landing-action">
+        <div className="landing-start">
+          <h2 className="text-lg font-semibold">{t('U koju školu ideš?')}</h2>
+          <div className="mt-2.5 flex gap-3">
+            <button type="button" onClick={() => begin('elementary')} className={`${buttonClass} bg-board text-chalk hover:bg-board-dark`}>{t('Osnovna')}</button>
+            <button type="button" onClick={() => begin('high')} className={`${buttonClass} bg-board text-chalk hover:bg-board-dark`}>{t('Srednja')}</button>
+          </div>
         </div>
+        <button type="button" onClick={() => { setLevel('elementary'); askAbout(teaser) }} className="landing-teaser">
+          <span>{t('Pitanje dana')}</span>
+          <strong>{t(questions[teaser].elementary[0])}</strong>
+        </button>
       </div>
       <Credits className="landing-credits" />
     </main>

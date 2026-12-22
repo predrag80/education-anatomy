@@ -3,8 +3,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Link previews need full addresses. After moving to another domain, change it here.
+const SITE = 'https://education-anatomy.predo-vuckovic.workers.dev'
+
 export default defineConfig({
   plugins: [
+    { name: 'site-address', transformIndexHtml: (html) => html.replaceAll('%SITE%', SITE) },
     react(),
     tailwindcss(),
     // After the first visit the app also works offline.

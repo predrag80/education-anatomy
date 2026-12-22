@@ -77,7 +77,7 @@
 @layer components {
   .landing {
     display: grid; min-height: 100dvh; background: var(--color-mist); color: var(--color-ink);
-    grid-template: auto auto minmax(15rem, 1fr) auto auto / minmax(0, 1fr); overflow: hidden; padding: 0 1.25rem;
+    grid-template: auto auto minmax(10.5rem, 1fr) auto auto / minmax(0, 1fr); overflow: hidden; padding: 0 1.25rem;
   }
   .landing-script { justify-self: end; }
   .landing-name { font-size: 4rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; color: var(--color-board); }
@@ -92,37 +92,70 @@
   .landing-figure { position: relative; margin: 1rem -1.25rem 0; overflow: hidden; }
   /* The disc gives the pale bones something to stand out from. */
   .landing-figure::before { content: ''; position: absolute; left: 50%; top: 0.5rem; width: min(27rem, 104vw); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: var(--color-sage); }
-  .landing-start { position: relative; margin: 0 -1.25rem; padding: 1rem 1.25rem 0; background: var(--color-mist); }
+  .landing-action { position: relative; margin: 0 -1.25rem; padding: 1rem 1.25rem 0; background: var(--color-mist); }
   .landing-credits { padding: 0.75rem 0 0.875rem; color: var(--color-muted); }
 
-  .lens-body { --figure: clamp(34rem, 142dvh - 23rem, 56rem); --lens: calc(var(--figure) * 0.092); position: absolute; left: 50%; top: 0; height: var(--figure); translate: -50% 0; aspect-ratio: 1000 / 2100; touch-action: pan-y; cursor: pointer; user-select: none; }
+  .lens-body { --figure: clamp(29rem, 142dvh - 26rem, 56rem); --lens: calc(var(--figure) * 0.092); position: absolute; left: 50%; top: 0; height: var(--figure); translate: -50% 0; aspect-ratio: 1000 / 2100; touch-action: pan-y; cursor: pointer; user-select: none; }
   .lens-body[data-held='true'] { cursor: none; }
   .lens-body img { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Bones show only outside the lens, and the organs only inside it. */
   .lens-body-base { mask: radial-gradient(circle var(--lens) at var(--x) var(--y), transparent 99.5%, #000 100%); }
-  .lens-body-inside { mask: radial-gradient(circle var(--lens) at var(--x) var(--y), #000 99.5%, transparent 100%); }
+  .lens-body-inside { position: absolute; inset: 0; mask: radial-gradient(circle var(--lens) at var(--x) var(--y), #000 99.5%, transparent 100%); }
+  .lens-body .lens-heart { mask: radial-gradient(ellipse 5.5% 3% at 53% 25.6%, #000 70%, transparent 100%); transform-origin: 53% 25%; }
+  .lens-heart[data-beating='true'] { animation: heartbeat 1s ease-in-out infinite; }
   .lens { position: absolute; left: var(--x); top: var(--y); width: calc(var(--lens) * 2); aspect-ratio: 1; translate: -50% -50%; border: 6px solid var(--color-yellow); border-radius: 50%; pointer-events: none; }
   .lens::after { content: ''; position: absolute; left: 50%; top: calc(100% + 4px); width: 14px; height: calc(var(--lens) * 0.7); margin-left: -7px; border-radius: 0 0 7px 7px; background: #b98246; transform-origin: 50% calc(var(--lens) * -1 - 4px); rotate: -42deg; }
 
+  /* Points at the organ with the same label as in the atlas, long enough to reach past the lens. */
+  .lens-name { position: absolute; pointer-events: none; }
+  .lens-name[data-organ='cerebrum'] { left: 46%; top: 3.5%; }
+  .lens-name[data-organ='trachea'] { left: 47.5%; top: 16%; }
+  .lens-name[data-organ='lungs'] { left: 41%; top: 24.5%; }
+  .lens-name[data-organ='heart'] { left: 53%; top: 25.5%; }
+  .lens-name[data-organ='diaphragm'] { left: 37%; top: 32%; }
+  .lens-name[data-organ='liver'] { left: 49%; top: 31%; }
+  .lens-name[data-organ='stomach'] { left: 54%; top: 33.2%; }
+  .lens-name[data-organ='small-intestine'] { left: 51%; top: 42%; }
+  .lens-name[data-organ='large-intestine'] { left: 38%; top: 41%; }
+  .lens-name[data-organ='bladder'] { left: 47%; top: 50%; }
+  .lens-name .part-label i { width: calc(var(--lens) + 1.5rem); background: var(--color-ink); }
+  .lens-name .part-label i::before { background: var(--color-ink); }
+  .lens-name .part-label span { background: var(--color-ink); color: var(--color-chalk); }
+
+  .landing-teaser { display: block; margin-top: 0.875rem; padding: 0.375rem 0 0.375rem 0.875rem; border-left: 4px solid var(--color-yellow); text-align: left; line-height: 1.3; }
+  .landing-teaser span { display: block; color: var(--color-muted); }
+  .landing-teaser strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
+  .landing-teaser:hover strong { text-decoration-thickness: 2px; }
+
+  /* Small phones: give the figure the room. */
+  @media (width < 60rem) and (height < 46rem) {
+    .landing-tutors { display: none; }
+    .landing-name { font-size: 3.25rem; }
+    .landing-intro { margin-top: 0.5rem; }
+  }
+
+  /* Laid out like a plate in an atlas: a large body in the middle, the name on its left and the choice on its right. */
   @media (min-width: 60rem) and (min-height: 34rem) {
     .landing {
-      height: 100dvh; padding: 0 max(4vw, calc(50vw - 40rem)); column-gap: 3rem;
-      grid-template: 1fr auto auto 1fr / minmax(0, 1.1fr) minmax(0, 1fr);
+      height: 100dvh; padding: 0 clamp(1.5rem, 4vw, 5rem); column-gap: 1rem;
+      grid-template: 1fr auto 1fr / minmax(0, 1fr) min(38vw, 62vh) minmax(0, 1fr);
     }
-    .landing-script { position: absolute; right: 2rem; top: 1rem; z-index: 1; }
-    .landing-text { grid-area: 2 / 1; }
-    .landing-start { grid-area: 3 / 1; margin: 0; padding: clamp(1.75rem, 5vh, 3rem) 0 0; background: none; }
-    .landing-credits { grid-area: 4 / 1; align-self: end; max-width: 26rem; padding: 0 0 1.25rem; }
+    .landing-script { position: absolute; right: clamp(1.5rem, 4vw, 5rem); top: 1rem; z-index: 1; }
+    .landing-text { grid-area: 2 / 1; z-index: 1; align-self: center; }
+    .landing-action { grid-area: 2 / 3; z-index: 1; align-self: center; justify-self: end; width: min(100%, 20rem); margin: 0; padding: 0; background: none; }
+    .landing-credits { grid-area: 3 / 1; align-self: end; max-width: 20rem; padding: 0 0 1.25rem; }
     .landing-figure { grid-area: 1 / 2 / -1 / 3; margin: 0; overflow: visible; }
-    .landing-figure::before { top: 50%; width: min(84vh, 44vw); translate: -50% -50%; }
-    .landing-name { font-size: clamp(5.5rem, 9vw, 9rem); }
-    .landing-tagline { margin-top: 0.75rem; font-size: clamp(2rem, 2.8vw, 2.75rem); }
-    .landing-intro { gap: 1rem; margin-top: 1.5rem; font-size: 1.25rem; }
+    .landing-figure::before { top: 50%; width: min(82vh, 45vw); translate: -50% -50%; }
+    .landing-name { font-size: clamp(4.5rem, 8.2vw, 8.5rem); }
+    .landing-tagline { margin-top: 0.75rem; font-size: clamp(1.75rem, 2.5vw, 2.5rem); }
+    .landing-intro { flex-direction: column; align-items: flex-start; gap: 0.875rem; margin-top: 1.75rem; max-width: 19rem; font-size: 1.1875rem; }
     .landing-tutors > span { width: 4rem; height: 4rem; }
-    .lens-body { --figure: 97vh; --lens: 12.5vh; top: auto; bottom: 0; touch-action: none; }
+    .landing-teaser { margin-top: clamp(1.75rem, 5vh, 3rem); font-size: 1.125rem; }
+    .lens-body { --figure: 138vh; --lens: 16vh; top: 5vh; touch-action: none; }
   }
 }
 
+@keyframes heartbeat { 0%, 45%, 100% { transform: scale(1); } 12% { transform: scale(1.09); } 24% { transform: scale(1.01); } 34% { transform: scale(1.05); } }
 @keyframes pop-in { from { transform: translateY(60%) scale(0.6); opacity: 0; } }
 @keyframes nod { 50% { transform: rotate(-2.5deg) translateY(1px); } }
 @keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }

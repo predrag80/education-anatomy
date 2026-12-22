@@ -50,7 +50,7 @@ function Conversation({ part, inPanel, onPose }: { part: BodyPart; inPanel: bool
   const { closePart, setVoiceOn, setAsking } = useAppState.getState()
   const character = useAppState((s) => s.character)
   const [otherLevel, setOtherLevel] = useState(false)
-  const [question, setQuestion] = useState<Question | null>(null)
+  const [question, setQuestion] = useState<Question | null>(() => (useAppState.getState().askFirst === part.id ? thinkingQuestion(part, level) : null))
   const [answer, setAnswer] = useState<string | null>(null)
   const [reading, setReading] = useState(false)
   const [spokenAnswer, setSpokenAnswer] = useState<string | null>(null)
@@ -74,6 +74,9 @@ function Conversation({ part, inPanel, onPose }: { part: BodyPart; inPanel: bool
   // While a question is open, the side panel does not show the answer.
   useEffect(() => { setAsking(question !== null && !isCorrect) }, [question, isCorrect, setAsking])
   useEffect(() => () => setAsking(false), [setAsking])
+
+  // Only the first conversation after the landing page starts with a question.
+  useEffect(() => { useAppState.setState({ askFirst: null }) }, [])
 
   const toRead = useRef({ parts, choices })
   toRead.current = { parts, choices }

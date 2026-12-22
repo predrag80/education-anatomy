@@ -54,6 +54,10 @@ function onlyValid(saved: unknown): Partial<State> {
 interface State {
   onLanding: boolean
   enterAtlas: () => void
+  /** Opens the atlas at a part, with the tutor asking its question right away. */
+  askAbout: (id: string) => void
+  /** The part whose conversation should start with a question. */
+  askFirst: string | null
   goToLanding: () => void
   system: System
   level: Level
@@ -124,6 +128,12 @@ export const useAppState = create<State>()(
         // The address with #atlas opens the model directly, so a teacher can share that link too.
         onLanding: location.hash !== '#atlas',
         enterAtlas: () => { location.hash = 'atlas' },
+        askAbout: (id) => {
+          location.hash = 'atlas'
+          set({ onLanding: false, tutorOn: true, askFirst: id })
+          get().openPart(id)
+        },
+        askFirst: null,
         goToLanding: () => { location.hash = '' },
         system: 'skeleton',
         level: 'elementary',
