@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { findPart, type BodyPart } from '../content'
 import { useAppState } from '../state'
 import { describePart, animatedParts } from '../content/activity'
@@ -34,7 +34,15 @@ function useTypewriter(text: string) {
 
 const buttonClass = 'min-h-11 border-2 border-board px-3 text-left font-semibold hover:bg-yellow/40'
 
-function Conversation({ part, inPanel }: { part: BodyPart; inPanel: boolean }) {
+/** What the character is doing while the bubble shows its text. */
+interface Pose { mood: Mood; speaking: boolean }
+type OnPose = (pose: Pose) => void
+
+function usePose(onPose: OnPose, mood: Mood, speaking: boolean) {
+  useLayoutEffect(() => { onPose({ mood, speaking }) }, [onPose, mood, speaking])
+}
+
+function Conversation({ part, inPanel, onPose }: { part: BodyPart; inPanel: boolean; onPose: OnPose }) {
   const t = useScript()
   const level = useAppState((s) => s.level)
   const activity = useAppState((s) => s.activity)
@@ -61,6 +69,8 @@ function Conversation({ part, inPanel }: { part: BodyPart; inPanel: boolean }) {
   const mood: Mood = !question ? 'explaining' : answer === null ? 'asking' : isCorrect ? 'praising' : 'consoling'
   const { length, done, finish } = useTypewriter(text)
 
+  usePose(onPose, mood, !done || reading)
+
   // While a question is open, the side panel does not show the answer.
   useEffect(() => { setAsking(question !== null && !isCorrect) }, [question, isCorrect, setAsking])
   useEffect(() => () => setAsking(false), [setAsking])
@@ -78,7 +88,7 @@ function Conversation({ part, inPanel }: { part: BodyPart; inPanel: boolean }) {
   const shown = t(text)
   const backToDescription = () => { setQuestion(null); setAnswer(null) }
 
-  const bubble = (
+  return (
     <div className="bubble">
       <p className="sr-only" aria-live="polite">{shown}</p>
       {/* The full text takes up its space from the start, so the bubble does not resize while the tutor speaks. */}
@@ -127,13 +137,6 @@ function Conversation({ part, inPanel }: { part: BodyPart; inPanel: boolean }) {
       )}
     </div>
   )
-
-  return (
-    <div className={inPanel ? 'tutor-panel' : 'tutor-scene'} role="group" aria-label={t(character === 'female' ? 'Nastavnica' : 'Nastavnik')}>
-      {bubble}
-      <Character who={character} mood={mood} speaking={!done || reading} />
-    </div>
-  )
 }
 
 /** On a large screen the tutor stands beside the model, on a smaller one in the panel, so as not to cover the model. */
@@ -155,31 +158,39 @@ const GREETING = {
 }
 
 /** While nothing is selected, the tutor stands beside the model and invites a click. */
-function Greeting() {
+function Greeting({ onPose }: { onPose: OnPose }) {
   const t = useScript()
-  const character = useAppState((s) => s.character)
   const system = useAppState((s) => s.system)
   const { done } = useTypewriter(GREETING[system])
+  usePose(onPose, 'explaining', !done)
   return (
-    <div key={character} className="tutor-scene" role="group" aria-label={t(character === 'female' ? 'Nastavnica' : 'Nastavnik')}>
-      <div className="bubble pb-4!">
-        <p className="text-lg leading-snug"><strong>{t('Zdravo!')}</strong> {t(GREETING[system])}</p>
-      </div>
-      <Character who={character} mood="explaining" speaking={!done} />
+    <div className="bubble pb-4!">
+      <p className="text-lg leading-snug"><strong>{t('Zdravo!')}</strong> {t(GREETING[system])}</p>
     </div>
   )
 }
 
 export function Tutor({ place }: { place: 'scene' | 'panel' }) {
+  const t = useScript()
   const visible = useAppState((s) => s.tutorOn && !s.quiz)
   const id = useAppState((s) => s.selection?.id)
   const level = useAppState((s) => s.level)
+  const character = useAppState((s) => s.character)
   const running = useAppState((s) => s.activity === 'running')
   const wide = useWideScreen()
-  if (!visible || wide !== (place === 'scene')) return null
-  if (!id) return place === 'scene' ? <Greeting /> : null
-  // A new part, level or pace starts a new conversation.
-  return <Conversation key={`${id}/${level}/${running && animatedParts.has(id)}`} part={findPart(id)} inPanel={place === 'panel'} />
+  const [pose, setPose] = useState<Pose>({ mood: 'explaining', speaking: false })
+  const inPanel = place === 'panel'
+  if (!visible || wide === inPanel || (inPanel && !id)) return null
+  // The tutor stays in place from click to click and only the bubble changes. Choosing the other tutor brings in a new one.
+  return (
+    <div key={character} className={inPanel ? 'tutor-panel' : 'tutor-scene'} role="group" aria-label={t(character === 'female' ? 'Nastavnica' : 'Nastavnik')}>
+      {id
+        // A new part, level or pace starts a new conversation.
+        ? <Conversation key={`${id}/${level}/${running && animatedParts.has(id)}`} part={findPart(id)} inPanel={inPanel} onPose={setPose} />
+        : <Greeting onPose={setPose} />}
+      <Character who={character} mood={pose.mood} speaking={pose.speaking} />
+    </div>
+  )
 }
 
 /** Part name next to the cursor. Hidden during the quiz, because it would give away the answer. */
