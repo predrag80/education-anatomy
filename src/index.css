@@ -50,10 +50,11 @@
   .tutor-scene .bubble::after { left: 4.25rem; top: 100%; border-top-color: var(--color-chalk); border-bottom: 0; }
   .tutor-scene .character { height: clamp(9rem, 29vh, 15rem); min-height: 7rem; align-self: flex-start; flex: 0 1 auto; }
 
-  .tutor-panel { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; align-items: end; gap: 1rem; margin-top: 0.75rem; }
+  .tutor-panel { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem; gap: 1rem; margin-top: 0.5rem; }
   .tutor-panel .bubble { background: #fff; }
-  .tutor-panel .bubble::after { left: 100%; bottom: 3.5rem; border-left-color: #fff; border-right: 0; }
-  .tutor-panel .character { width: 100%; }
+  .tutor-panel .bubble::after { left: 100%; top: 3rem; bottom: auto; border-left-color: #fff; border-right: 0; }
+  /* The character stays beside the text while a long text scrolls. */
+  .tutor-panel .character { width: 100%; position: sticky; top: 0; align-self: start; }
 
   .tutor-picker .character { overflow: hidden; }
   .tutor-picker .character * { animation: none; }
@@ -82,8 +83,11 @@
   .landing-script { position: relative; z-index: 1; justify-self: end; }
   /* On phones the name shares a row with the script choice, which leaves more room for the figure. */
   .landing-text { margin-top: -2.25rem; }
-  .landing-name { font-size: 4rem; line-height: 0.9; font-weight: 800; letter-spacing: -0.03em; color: var(--color-board); }
-  .landing-tagline { margin-top: 0.375rem; font-size: 1.625rem; font-weight: 600; }
+  .landing-name { font-size: clamp(3.5rem, 18vw, 5.5rem); line-height: 0.85; font-weight: 800; letter-spacing: -0.03em; color: var(--color-board); }
+  /* The Cyrillic name is wider. */
+  :lang(sr-Cyrl) .landing-name { font-size: clamp(2.875rem, 15vw, 4.75rem); }
+  /* Plain and small on purpose: the name leads. */
+  .landing-tagline { margin-top: 0.625rem; font-size: 1.125rem; line-height: 1.3; color: var(--color-muted); }
   .landing-intro { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.875rem; max-width: 30rem; line-height: 1.4; }
   .landing-tutors { display: flex; flex: none; }
   .landing-tutors > span { width: 3rem; height: 3rem; overflow: hidden; border-radius: 50%; background: var(--color-sage); border: 2px solid var(--color-mist); }
@@ -101,7 +105,7 @@
   .lens-body { --figure: 100cqh; --lens: calc(var(--figure) * 0.12); position: absolute; left: 50%; top: 50%; height: var(--figure); translate: -50% -50%; aspect-ratio: 1000 / 2100; touch-action: pan-y; cursor: pointer; user-select: none; }
   .lens-body[data-held='true'] { cursor: none; }
   .lens-body img { position: absolute; inset: 0; width: 100%; height: 100%; }
-  /* Bones show only outside the lens, and the organs only inside it. */
+  /* Bones show only outside the lens, and what lies deeper only inside it. */
   .lens-body-base { mask: radial-gradient(circle var(--lens) at var(--x) var(--y), transparent 99.5%, #000 100%); }
   .lens-body-inside { position: absolute; inset: 0; mask: radial-gradient(circle var(--lens) at var(--x) var(--y), #000 99.5%, transparent 100%); }
   .lens-body .lens-heart { mask: radial-gradient(ellipse 5.4% 3% at 52.9% 25.2%, #000 70%, transparent 100%); transform-origin: 52.9% 24.6%; }
@@ -111,19 +115,9 @@
 
   /* Points at the organ with the same label as in the atlas, long enough to reach past the lens. */
   .lens-name { position: absolute; pointer-events: none; }
-  .lens-name[data-organ='cerebrum'] { left: 46.1%; top: 3.7%; }
-  .lens-name[data-organ='trachea'] { left: 47.6%; top: 15.8%; }
-  .lens-name[data-organ='lungs'] { left: 41.3%; top: 24.1%; }
-  .lens-name[data-organ='heart'] { left: 52.9%; top: 25.1%; }
-  .lens-name[data-organ='diaphragm'] { left: 37.4%; top: 31.4%; }
-  .lens-name[data-organ='liver'] { left: 49%; top: 30.4%; }
-  .lens-name[data-organ='stomach'] { left: 53.9%; top: 32.5%; }
-  .lens-name[data-organ='small-intestine'] { left: 51%; top: 41.1%; }
-  .lens-name[data-organ='large-intestine'] { left: 38.3%; top: 40.1%; }
-  .lens-name[data-organ='bladder'] { left: 47.1%; top: 48.9%; }
-  .lens-name .part-label i { width: calc(var(--lens) + 1.5rem); background: var(--color-ink); }
+  .lens-name .part-label i { width: calc(var(--lens) + 1rem); background: var(--color-ink); }
   .lens-name .part-label i::before { background: var(--color-ink); }
-  .lens-name .part-label span { background: var(--color-ink); color: var(--color-chalk); }
+  .lens-name .part-label span { width: max-content; max-width: 7rem; white-space: normal; text-wrap: balance; line-height: 1.1; background: var(--color-ink); color: var(--color-chalk); }
 
   .landing-teaser { display: block; margin-top: 0.875rem; padding: 0.375rem 0 0.375rem 0.875rem; border-left: 4px solid var(--color-yellow); text-align: left; line-height: 1.3; }
   .landing-teaser span { display: block; color: var(--color-muted); }
@@ -133,7 +127,6 @@
   /* Small phones: give the figure the room. */
   @media (width < 60rem) and (height < 46rem) {
     .landing-intro { display: none; }
-    .landing-name { font-size: 3.25rem; }
   }
 
   /* Laid out like a plate in an atlas: a large body in the middle, the name on its left and the choice on its right. */
@@ -148,12 +141,18 @@
     .landing-credits { grid-area: 3 / 1; align-self: end; max-width: 20rem; padding: 0 0 1.25rem; }
     .landing-figure { grid-area: 1 / 2 / -1 / 3; margin: 0; }
     .landing-figure::before { width: min(82vh, 45vw); }
-    .landing-name { font-size: clamp(4.5rem, 8.2vw, 8.5rem); }
-    .landing-tagline { margin-top: 0.75rem; font-size: clamp(1.75rem, 2.5vw, 2.5rem); }
+    .landing-name { font-size: clamp(5rem, 9.2vw, 9.5rem); }
+    :lang(sr-Cyrl) .landing-name { font-size: clamp(4.25rem, 8vw, 8.25rem); }
+    .landing-tagline { margin-top: 1rem; font-size: 1.5rem; }
     .landing-intro { flex-direction: column; align-items: flex-start; gap: 0.875rem; margin-top: 1.75rem; max-width: 19rem; font-size: 1.1875rem; }
     .landing-tutors > span { width: 4rem; height: 4rem; }
     .landing-teaser { margin-top: clamp(1.75rem, 5vh, 3rem); font-size: 1.125rem; }
+    .lens-name .part-label span { max-width: 9rem; }
     .lens-body { --figure: 95vh; --lens: 13vh; touch-action: none; }
+  }
+  @media (min-width: 60rem) and (max-width: 75rem) and (min-height: 34rem) {
+    .lens-body { --figure: min(95vh, 62vw); --lens: calc(var(--figure) * 0.11); }
+    .lens-name .part-label span { max-width: 6.5rem; font-size: 1.0625rem; }
   }
 }
 

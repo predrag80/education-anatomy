@@ -9,54 +9,77 @@ import { Toggle } from './Toggle'
 
 const image = (s: string) => `${import.meta.env.BASE_URL}landing/${s}.webp`
 
-/** Where the organs are on the picture, in percent of its width and height. */
-const ORGANS: [id: string, x: number, y: number][] = [
-  ['cerebrum', 46.1, 3.7], ['trachea', 47.6, 15.8], ['lungs', 41.3, 24.1], ['heart', 52.9, 25.1], ['diaphragm', 37.4, 31.4],
-  ['liver', 49, 30.4], ['stomach', 53.9, 32.5], ['small-intestine', 51, 41.1], ['large-intestine', 38.3, 40.1], ['bladder', 47.1, 48.9],
+/** What the lens can name: where each part is on the picture, in percent of its width and height. Measured on the 3D model. */
+const SPOTS: [id: string, x: number, y: number][] = [
+  ['cerebrum', 48.5, 3.9], ['mandibula', 49, 10.8], ['trachea', 48, 14.6],
+  ['lungs', 43, 23], ['heart', 53.1, 25.5], ['diaphragm', 40, 31], ['liver', 51, 30.1], ['stomach', 55.4, 33],
+  ['large-intestine', 38.5, 40.5], ['small-intestine', 51, 41], ['bladder', 47.5, 48.6],
+  ['deltoid', 25.8, 19.4], ['biceps', 24.3, 28.1], ['forearm-flexors', 20.5, 39], ['hand-muscles', 17.5, 50.5],
+  ['deltoid', 68.7, 20.1], ['biceps', 69.2, 27.7], ['forearm-flexors', 71.5, 39], ['hand-muscles', 79.5, 50.5],
+  ['adductors', 43.9, 51], ['quadriceps', 37.2, 64.7], ['patella', 37.9, 72.3], ['tibialis-anterior', 35.8, 79.1], ['foot-muscles', 40.1, 95],
+  ['adductors', 53.7, 51.7], ['quadriceps', 57.6, 65], ['patella', 57.8, 72], ['tibialis-anterior', 58.5, 79.2], ['foot-muscles', 55.2, 95.4],
+  ['gastrocnemius', 51, 78.1],
 ]
+/** The way around the body, as positions in SPOTS: from the heart down one leg, up the other side to the head, and back. */
+const TOUR = [4, 7, 9, 25, 26, 27, 28, 29, 20, 14, 13, 12, 11, 0, 15, 16, 17, 18, 10, 6, 3]
+const REST_SECONDS = 2.2
+
 /** Distance on the picture, which is 2.1 times taller than wide. */
-const distance = (x: number, y: number, [, ox, oy]: (typeof ORGANS)[number]) => Math.hypot(x - ox, (y - oy) * 2.1)
-function organUnder(x: number, y: number, current: string | null) {
-  // The current organ wins ties, so the name does not flicker at the border between two.
-  const score = (o: (typeof ORGANS)[number]) => distance(x, y, o) - (o[0] === current ? 2 : 0)
-  const nearest = ORGANS.reduce((a, b) => (score(b) < score(a) ? b : a))
-  return distance(x, y, nearest) < 15 ? nearest[0] : null
+const distance = (x: number, y: number, [, sx, sy]: (typeof SPOTS)[number]) => Math.hypot(x - sx, (y - sy) * 2.1)
+function spotUnder(x: number, y: number, current: number | null) {
+  // The current spot wins ties, so the name does not flicker at the border between two.
+  const score = (i: number) => distance(x, y, SPOTS[i]) - (i === current ? 2 : 0)
+  const nearest = SPOTS.reduce((best, _, i) => (score(i) < score(best) ? i : best), 0)
+  return distance(x, y, SPOTS[nearest]) < 13 ? nearest : null
 }
+/** The lens stops a little short of the top and bottom, so it does not cover the text around the figure. */
+const lensAt = ([, x, y]: (typeof SPOTS)[number]) => ({ x, y: Math.min(Math.max(y, 9), 88) })
 
 /** Parts whose elementary question makes sense on its own. A new one is shown every day. */
 const TEASERS = ['cerebrum', 'patella', 'heart', 'stomach', 'orbicularis-oculi', 'facial-muscles', 'intervertebral-discs', 'brainstem']
 const teaserOfTheDay = () => TEASERS[Math.floor(Date.now() / 86_400_000) % TEASERS.length]
 
 /**
- * A skeleton with a magnifier: the organs show through the lens, which drifts slowly by itself.
+ * A skeleton with a magnifier: organs and muscles show through the lens, which tours the body by itself.
  * A mouse takes the lens by moving over the figure and lets go with a click; a finger holds it only while touching.
  */
 function LensBody() {
   const frame = useRef<HTMLDivElement>(null)
-  const lens = useRef({ x: 48, y: 30, held: false, released: false })
+  const lens = useRef({ ...lensAt(SPOTS[TOUR[0]]), held: false, released: false })
   const [held, setHeld] = useState(false)
-  const [organ, setOrgan] = useState<string | null>(null)
+  const [spot, setSpot] = useState<number | null>(TOUR[0])
   const t = useScript()
 
   const place = (x: number, y: number) => {
     Object.assign(lens.current, { x, y })
     frame.current!.style.setProperty('--x', `${x}%`)
     frame.current!.style.setProperty('--y', `${y}%`)
-    setOrgan((now) => organUnder(x, y, now))
   }
   const hold = (on: boolean) => { lens.current.held = on; setHeld(on) }
 
   useEffect(() => {
     place(lens.current.x, lens.current.y)
     if (held || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // Goes on to the stop nearest to where the lens was let go.
+    const { x: x0, y: y0 } = lens.current
+    let stop = TOUR.reduce((best, i, n) => (distance(x0, y0, SPOTS[i]) < distance(x0, y0, SPOTS[TOUR[best]]) ? n : best), 0)
+    let rest = 0
     let id = 0
     let last = performance.now()
     const step = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.1), t = now / 1000
+      const dt = Math.min((now - last) / 1000, 0.1)
       last = now
-      // Eases towards the drifting path, so the lens glides on from wherever it was let go.
-      const k = 1 - Math.exp(-dt * 0.5), { x, y } = lens.current
-      place(x + (48 + 5 * Math.sin(t * 0.4) - x) * k, y + (30 + 7 * Math.sin(t * 0.27) - y) * k)
+      const target = lensAt(SPOTS[TOUR[stop]]), { x, y } = lens.current
+      const dx = target.x - x, dy = target.y - y, left = Math.hypot(dx, dy * 2.1)
+      if (left > 0.5) {
+        // Glides at an even pace and slows down as it arrives. Names wait until then, so they do not flash by.
+        const share = Math.min((Math.min(left * 1.6, 34) * dt + 0.01) / left, 1)
+        place(x + dx * share, y + dy * share)
+        setSpot(left < 5 ? TOUR[stop] : null)
+      } else if ((rest += dt) > REST_SECONDS) {
+        rest = 0
+        stop = (stop + 1) % TOUR.length
+      }
       id = requestAnimationFrame(step)
     }
     id = requestAnimationFrame(step)
@@ -65,7 +88,9 @@ function LensBody() {
 
   const follow = (e: React.PointerEvent) => {
     const r = frame.current!.getBoundingClientRect()
-    place(((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100)
+    const x = ((e.clientX - r.left) / r.width) * 100, y = ((e.clientY - r.top) / r.height) * 100
+    place(x, y)
+    setSpot((now) => spotUnder(x, y, now))
   }
   const isMouse = (e: React.PointerEvent) => e.pointerType === 'mouse'
   const onMove = (e: React.PointerEvent) => {
@@ -86,14 +111,15 @@ function LensBody() {
       onPointerUp={onLift} onPointerCancel={onLift} onPointerLeave={(e) => { onLift(e); lens.current.released = false }}>
       <img className="lens-body-base" src={image('skeleton')} alt="" width={1000} height={2100} draggable={false} />
       <div className="lens-body-inside">
-        <img src={image('organs')} alt="" width={1000} height={2100} draggable={false} />
+        <img src={image('inside')} alt="" width={1000} height={2100} draggable={false} />
         {/* The same picture again, cut down to the heart, so that only the heart moves. */}
-        <img src={image('organs')} alt="" width={1000} height={2100} draggable={false} className="lens-heart" data-beating={organ === 'heart'} />
+        <img src={image('inside')} alt="" width={1000} height={2100} draggable={false} className="lens-heart" data-beating={spot !== null && SPOTS[spot][0] === 'heart'} />
       </div>
       <div className="lens" />
-      {organ && (
-        <div className="lens-name" data-organ={organ}>
-          <div className="part-label"><i /><span>{t(findPart(organ).name)}</span></div>
+      {spot !== null && (
+        <div className="lens-name" style={{ left: `${SPOTS[spot][1]}%`, top: `${SPOTS[spot][2]}%` }}>
+          {/* On the far arm the name points inwards, so it stays clear of the text beside the figure. */}
+          <div className="part-label" data-left={SPOTS[spot][1] > 62}><i /><span>{t(findPart(SPOTS[spot][0]).name)}</span></div>
         </div>
       )}
     </div>
@@ -117,7 +143,7 @@ export function Landing() {
       </div>
       <div className="landing-text">
         <h1 className="display landing-name">{t('Telopis')}</h1>
-        <p className="landing-tagline display">{t('Zaviri u ljudsko telo')}</p>
+        <p className="landing-tagline">{t('Zaviri u ljudsko telo')}</p>
         <div className="landing-intro">
           <span className="landing-tutors" aria-hidden="true">
             {(['female', 'male'] as const).map((who) => (

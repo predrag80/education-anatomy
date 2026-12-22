@@ -4,7 +4,7 @@ import { currentDepth } from '../history'
 import { describePart, animatedParts } from '../content/activity'
 import { useAppState } from '../state'
 import { useScript, toCyrillic } from '../script'
-import { Tutor } from './Tutor'
+import { Tutor, useWideScreen } from './Tutor'
 import { Quiz } from './Quiz'
 import { TutorPicker, TutorInvite } from './TutorPicker'
 import { Credits } from './Credits'
@@ -92,17 +92,20 @@ function PartDetails({ part }: { part: BodyPart }) {
   const activity = useAppState((s) => s.activity)
   const asking = useAppState((s) => s.asking)
   const { openPart, removePart } = useAppState.getState()
+  // Without room beside the model, the tutor comes first and the choice of tutor moves down.
+  const wide = useWideScreen()
   return (
     <article>
       <BackButton className="mb-3 max-md:hidden" />
-      <div className="pt-2 md:pt-0"><TutorPicker quietTitle /></div>
-      <div className="mt-3 flex items-start justify-between gap-3 md:mt-6">
-        <h2 className="display text-4xl md:text-5xl">{t(part.name)}</h2>
+      {wide && <div className="mb-6"><TutorPicker quietTitle /></div>}
+      <div className="flex items-start justify-between gap-3 pt-1 md:pt-0">
+        <h2 className="display text-3xl md:text-5xl">{t(part.name)}</h2>
         <BackButton className="-mt-1 flex-none md:hidden" />
       </div>
-      <p lang="la" className={`mt-1 text-lg italic md:mt-2 text-muted ${asking ? 'invisible' : ''}`}>{part.latin}</p>
+      <p lang="la" className={`italic text-muted md:mt-2 md:text-lg ${asking ? 'invisible' : ''}`}>{part.latin}</p>
       {tutorOn ? <Tutor place="panel" /> : <p className="mt-3 text-xl leading-relaxed md:mt-6">{t(describePart(part, level, activity))}</p>}
       {!tutorOn && <TutorInvite />}
+      {!wide && <div className="mt-6"><TutorPicker /></div>}
       <p className={`mt-6 border-l-4 border-yellow pl-3 ${asking ? 'invisible' : ''}`}>{t('U telu odraslog čoveka:')} <strong>{t(part.count)}</strong></p>
       {activity && animatedParts.has(part.id) && (
         <p className="mt-4 text-muted">{t('Prikaz rada je pojednostavljen, a brojevi su okvirni i važe za odraslu osobu.')}</p>
@@ -130,7 +133,7 @@ export function Panel() {
   const frame = useRef<HTMLDivElement>(null)
   useEffect(() => { frame.current?.scrollTo(0, 0) }, [selection?.id, quiz?.index])
   return (
-    <div ref={frame} className="min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-10 md:pt-5 md:px-8">
+    <div ref={frame} className="panel-scroll min-h-0 flex-1 overflow-y-auto px-4 pt-1 pb-10 md:pt-5 md:px-8">
       {quiz ? <Quiz quiz={quiz} /> : selection ? <PartDetails part={findPart(selection.id)} /> : <PartList />}
       <Credits className="mt-10 block text-muted md:hidden" />
     </div>

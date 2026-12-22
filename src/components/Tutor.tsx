@@ -32,6 +32,11 @@ function useTypewriter(text: string) {
   return { length, done: length >= text.length, finish }
 }
 
+function scrollPanelUp() {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  document.querySelector('.panel-scroll')?.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' })
+}
+
 const buttonClass = 'min-h-11 border-2 border-board px-3 text-left font-semibold hover:bg-yellow/40'
 
 /** What the character is doing while the bubble shows its text. */
@@ -78,6 +83,14 @@ function Conversation({ part, inPanel, onPose }: { part: BodyPart; inPanel: bool
   // Only the first conversation after the landing page starts with a question.
   useEffect(() => { useAppState.setState({ askFirst: null }) }, [])
 
+  // The panel returns to the tutor when a button further down brings a new text.
+  const lastText = useRef(text)
+  useEffect(() => {
+    if (!inPanel || text === lastText.current) return
+    lastText.current = text
+    scrollPanelUp()
+  }, [text, inPanel])
+
   const toRead = useRef({ parts, choices })
   toRead.current = { parts, choices }
   useEffect(() => {
@@ -91,23 +104,27 @@ function Conversation({ part, inPanel, onPose }: { part: BodyPart; inPanel: bool
   const shown = t(text)
   const backToDescription = () => { setQuestion(null); setAnswer(null) }
 
+  const voiceButton = canSpeak && (
+    <button type="button" aria-pressed={voiceOn} onClick={() => setVoiceOn(!voiceOn)}
+      className={`flex min-h-11 w-full items-center gap-2.5 border-2 border-ink px-3 font-bold ${inPanel ? 'mt-3' : 'mb-3'} ${voiceOn ? 'bg-yellow' : 'bg-white hover:bg-yellow/40'}`}>
+      <svg viewBox="0 0 24 24" className="h-6 w-6 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
+        {voiceOn ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" /> : <path d="m16 9.5 5 5M21 9.5l-5 5" />}
+      </svg>
+      {t(voiceOn ? 'Glas je uključen' : 'Čitaj naglas')}
+    </button>
+  )
+
   return (
     <div className="bubble">
       <p className="sr-only" aria-live="polite">{shown}</p>
       {/* The full text takes up its space from the start, so the bubble does not resize while the tutor speaks. */}
-      {canSpeak && (
-        <button type="button" aria-pressed={voiceOn} onClick={() => setVoiceOn(!voiceOn)}
-          className={`mb-3 flex min-h-11 w-full items-center gap-2.5 border-2 border-ink px-3 font-bold ${voiceOn ? 'bg-yellow' : 'bg-white hover:bg-yellow/40'}`}>
-          <svg viewBox="0 0 24 24" className="h-6 w-6 flex-none" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" />
-            {voiceOn ? <path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" /> : <path d="m16 9.5 5 5M21 9.5l-5 5" />}
-          </svg>
-          {t(voiceOn ? 'Glas je uključen' : 'Čitaj naglas')}
-        </button>
-      )}
+      {!inPanel && voiceButton}
       <p aria-hidden="true" onClick={finish} className="text-lg leading-snug">
         {shown.slice(0, length)}<span className="invisible">{shown.slice(length)}</span>
       </p>
+      {/* In the panel the text and the answers come first, because there is little room. */}
+      {inPanel && (!question || isCorrect) && voiceButton}
       {question && !isCorrect && (
         <div className="mt-3 grid gap-2">
           {question.answers.map((o) => (
@@ -118,6 +135,7 @@ function Conversation({ part, inPanel, onPose }: { part: BodyPart; inPanel: bool
           ))}
         </div>
       )}
+      {inPanel && question && !isCorrect && voiceButton}
       <div className="mt-3 flex flex-wrap gap-2">
         {isCorrect && question.explanation && (
           <button type="button" onClick={() => { setAnswer(null); setQuestion(makeQuestion(part, level)) }}
@@ -183,6 +201,12 @@ export function Tutor({ place }: { place: 'scene' | 'panel' }) {
   const wide = useWideScreen()
   const [pose, setPose] = useState<Pose>({ mood: 'explaining', speaking: false })
   const inPanel = place === 'panel'
+  // The choice of tutor is below the bubble in the panel, so the new tutor is brought into view.
+  const lastCharacter = useRef(character)
+  useEffect(() => {
+    if (inPanel && character !== lastCharacter.current) scrollPanelUp()
+    lastCharacter.current = character
+  }, [character, inPanel])
   if (!visible || wide === inPanel || (inPanel && !id)) return null
   // The tutor stays in place from click to click and only the bubble changes. Choosing the other tutor brings in a new one.
   return (
