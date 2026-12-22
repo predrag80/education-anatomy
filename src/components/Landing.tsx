@@ -11,8 +11,8 @@ const image = (s: string) => `${import.meta.env.BASE_URL}landing/${s}.webp`
 
 /** Where the organs are on the picture, in percent of its width and height. */
 const ORGANS: [id: string, x: number, y: number][] = [
-  ['cerebrum', 46, 3.5], ['trachea', 47.5, 16], ['lungs', 41, 24.5], ['heart', 53, 25.5], ['diaphragm', 37, 32],
-  ['liver', 49, 31], ['stomach', 54, 33.2], ['small-intestine', 51, 42], ['large-intestine', 38, 41], ['bladder', 47, 50],
+  ['cerebrum', 46.1, 3.7], ['trachea', 47.6, 15.8], ['lungs', 41.3, 24.1], ['heart', 52.9, 25.1], ['diaphragm', 37.4, 31.4],
+  ['liver', 49, 30.4], ['stomach', 53.9, 32.5], ['small-intestine', 51, 41.1], ['large-intestine', 38.3, 40.1], ['bladder', 47.1, 48.9],
 ]
 /** Distance on the picture, which is 2.1 times taller than wide. */
 const distance = (x: number, y: number, [, ox, oy]: (typeof ORGANS)[number]) => Math.hypot(x - ox, (y - oy) * 2.1)
