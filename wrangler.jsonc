@@ -1,0 +1,11 @@
+{
+  // Cloudflare Workers settings. The name must match the project in the Cloudflare dashboard.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "education-anatomy",
+  "compatibility_date": "2026-12-09",
+  "assets": {
+    "directory": "./dist",
+    // A missing file returns 404.html with a real 404 status instead of the landing page.
+    "not_found_handling": "404-page"
+  }
+}
