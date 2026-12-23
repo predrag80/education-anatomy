@@ -74,35 +74,41 @@
   .character[data-mood='consoling'] .character-head { animation: shake 0.6s ease-in-out 2; }
 }
 
-/* Landing page: calm and light, with one figure, one sentence and one choice. */
+/* Landing page: a poster. The name stands behind the figure, with the skull inside its letter o. */
 @layer components {
   .landing {
-    display: grid; min-height: 100dvh; background: var(--color-mist); color: var(--color-ink);
-    grid-template: auto auto minmax(10.5rem, 1fr) auto auto / minmax(0, 1fr); overflow: hidden; padding: 0 1.25rem;
+    position: relative; display: grid; min-height: 100dvh; background: var(--color-mist); color: var(--color-ink);
+    grid-template: auto minmax(17rem, 1fr) auto auto auto / minmax(0, 1fr); overflow: hidden; padding: 0 1.25rem;
   }
-  .landing-script { position: relative; z-index: 1; justify-self: end; }
-  /* On phones the name shares a row with the script choice, which leaves more room for the figure. */
-  .landing-text { margin-top: -2.25rem; }
-  .landing-name { font-size: clamp(3.5rem, 18vw, 5.5rem); line-height: 0.85; font-weight: 800; letter-spacing: -0.03em; color: var(--color-board); }
-  /* The Cyrillic name is wider. */
-  :lang(sr-Cyrl) .landing-name { font-size: clamp(2.875rem, 15vw, 4.75rem); }
-  /* Plain and small on purpose: the name leads. */
-  .landing-tagline { margin-top: 0.625rem; font-size: 1.125rem; line-height: 1.3; color: var(--color-muted); }
-  .landing-intro { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.875rem; max-width: 30rem; line-height: 1.4; }
-  .landing-tutors { display: flex; flex: none; }
-  .landing-tutors > span { width: 3rem; height: 3rem; overflow: hidden; border-radius: 50%; background: var(--color-sage); border: 2px solid var(--color-mist); }
-  .landing-tutors > span + span { margin-left: -0.75rem; }
-  .landing-tutors .character { width: 100%; height: 100%; }
-  .landing-tutors .character * { animation: none; }
+  .landing-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .landing-top p { line-height: 1.2; }
+  .landing-top p span { display: none; }
 
-  /* The whole body is always in view. A body cut off at the edge looks like a page that is stuck. */
-  .landing-figure { position: relative; container-type: size; margin: 0.75rem -1.25rem 0; }
+  /* Everything on the stage is measured in --u, the size of the name, so the skull stays inside the letter at any size. */
+  .landing-stage { position: relative; container-type: size; margin: 0 -1.25rem; }
+  .landing-stage > *, .landing-stage::before { --u: min(34cqw, 24.6cqh); --rise: calc(var(--u) * 0.1); }
   /* The disc gives the pale bones something to stand out from. */
-  .landing-figure::before { content: ''; position: absolute; left: 50%; top: 50%; width: min(84cqh, 88cqw); aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: var(--color-sage); }
-  .landing-action { position: relative; margin: 0 -1.25rem; padding: 1rem 1.25rem 0; }
+  .landing-stage::before { content: ''; position: absolute; left: 50%; top: calc(var(--u) * 0.98 - var(--rise)); width: calc(var(--u) * 2.1); aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: var(--color-sage); }
+  .landing-name {
+    position: absolute; left: 50%; top: calc(var(--u) * 0.08 - var(--rise)); translate: -50% 0; white-space: nowrap; color: var(--color-board);
+    font: 900 var(--u)/1 var(--font-display); letter-spacing: 0.005em;
+  }
+  /* The Cyrillic name is wider and its o is not quite in the middle. */
+  :lang(sr-Cyrl) .landing-name { font-size: calc(var(--u) * 0.85); left: calc(50% + var(--u) * 0.03); top: calc(var(--u) * 0.16 - var(--rise)); }
+
+  /* Tall enough for the longest text, so the figure does not resize when the text changes. */
+  .landing-tutor { display: flex; align-items: center; gap: 1rem; min-height: 6.25rem; }
+  .landing-tutor .bubble { flex: 1; padding: 0.625rem 0.875rem 0.75rem; background: #fff; font-size: 0.9375rem; line-height: 1.3; }
+  .landing-tutor .bubble strong::after { content: '.'; }
+  .landing-tutor .bubble::after { right: 100%; top: 50%; translate: 0 -50%; border-right-color: #fff; border-left: 0; }
+  .landing-tutor-body { display: none; }
+  .landing-tutor-head { order: -1; flex: none; width: 4rem; height: 4rem; overflow: hidden; border-radius: 50%; background: var(--color-sage); }
+  .landing-tutor-head .character { width: 100%; height: 100%; }
+
+  .landing-action { padding-top: 0.75rem; }
   .landing-credits { padding: 0.75rem 0 0.875rem; color: var(--color-muted); }
 
-  .lens-body { --figure: 100cqh; --lens: calc(var(--figure) * 0.12); position: absolute; left: 50%; top: 50%; height: var(--figure); translate: -50% -50%; aspect-ratio: 1000 / 2100; touch-action: pan-y; cursor: pointer; user-select: none; }
+  .lens-body { --figure: calc(var(--u) * 3.717); --lens: calc(var(--figure) * 0.11); position: absolute; left: calc(50% + var(--u) * 0.05); top: calc(var(--u) * 0.31 - var(--rise)); height: var(--figure); translate: -50% 0; aspect-ratio: 1000 / 2100; touch-action: pan-y; cursor: pointer; user-select: none; }
   .lens-body[data-held='true'] { cursor: none; }
   .lens-body img { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Bones show only outside the lens, and what lies deeper only inside it. */
@@ -119,40 +125,37 @@
   .lens-name .part-label i::before { background: var(--color-ink); }
   .lens-name .part-label span { width: max-content; max-width: 7rem; white-space: normal; text-wrap: balance; line-height: 1.1; background: var(--color-ink); color: var(--color-chalk); }
 
-  .landing-teaser { display: block; margin-top: 0.875rem; padding: 0.375rem 0 0.375rem 0.875rem; border-left: 4px solid var(--color-yellow); text-align: left; line-height: 1.3; }
-  .landing-teaser span { display: block; color: var(--color-muted); }
-  .landing-teaser strong { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
-  .landing-teaser:hover strong { text-decoration-thickness: 2px; }
+  .landing-teaser { display: block; width: 100%; margin-top: 0.75rem; padding: 0.5rem 0.875rem 0.625rem; background: var(--color-yellow); text-align: left; line-height: 1.3; }
+  .landing-teaser span { display: block; font-size: 0.9375em; }
+  .landing-teaser:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
 
-  /* Small phones: give the figure the room. */
-  @media (width < 60rem) and (height < 46rem) {
-    .landing-intro { display: none; }
-  }
+  /* On large screens the name fills the page and the figure stands in front of it, cut off by the edge of the screen like on a poster. */
+  @media (min-width: 60rem) and (min-height: 36rem) {
+    .landing { height: 100dvh; padding: 0 clamp(1.5rem, 4vw, 5rem); grid-template: auto minmax(0, 1fr) auto / min(21.25rem, 27vw) minmax(0, 1fr) min(21.25rem, 27vw); }
+    .landing-top { grid-area: 1 / 1 / 2 / -1; padding-top: 0.75rem; }
+    .landing-top p { font-size: 1.25rem; }
+    .landing-stage { position: absolute; inset: 0; margin: 0; }
+    .landing-stage > *, .landing-stage::before { --u: min(33.4cqw, 55cqh); --rise: 0px; }
+    /* At this size a dark name would outshout the figure and the buttons, so it steps back. */
+    .landing-name { color: #a3c2b2; }
 
-  /* Laid out like a plate in an atlas: a large body in the middle, the name on its left and the choice on its right. */
-  @media (min-width: 60rem) and (min-height: 34rem) {
-    .landing {
-      height: 100dvh; padding: 0 clamp(1.5rem, 4vw, 5rem); column-gap: 1rem;
-      grid-template: 1fr auto 1fr / minmax(0, 1fr) min(36vw, 54vh) minmax(0, 1fr);
-    }
-    .landing-script { position: absolute; right: clamp(1.5rem, 4vw, 5rem); top: 1rem; z-index: 1; }
-    .landing-text { grid-area: 2 / 1; margin-top: 0; z-index: 1; align-self: center; }
-    .landing-action { grid-area: 2 / 3; z-index: 1; align-self: center; justify-self: end; width: min(100%, 20rem); margin: 0; padding: 0; background: none; }
-    .landing-credits { grid-area: 3 / 1; align-self: end; max-width: 20rem; padding: 0 0 1.25rem; }
-    .landing-figure { grid-area: 1 / 2 / -1 / 3; margin: 0; }
-    .landing-figure::before { width: min(82vh, 45vw); }
-    .landing-name { font-size: clamp(5rem, 9.2vw, 9.5rem); }
-    :lang(sr-Cyrl) .landing-name { font-size: clamp(4.25rem, 8vw, 8.25rem); }
-    .landing-tagline { margin-top: 1rem; font-size: 1.5rem; }
-    .landing-intro { flex-direction: column; align-items: flex-start; gap: 0.875rem; margin-top: 1.75rem; max-width: 19rem; font-size: 1.1875rem; }
-    .landing-tutors > span { width: 4rem; height: 4rem; }
-    .landing-teaser { margin-top: clamp(1.75rem, 5vh, 3rem); font-size: 1.125rem; }
+    .landing-tutor { grid-area: 2 / 1; z-index: 1; align-self: end; display: block; pointer-events: none; }
+    .landing-tutor .bubble { margin-bottom: 1.25rem; padding: 0.875rem 1.25rem 1rem; font-size: 1.1875rem; line-height: 1.35; pointer-events: auto; }
+    .landing-tutor .bubble strong { display: block; margin-bottom: 0.25rem; color: var(--color-board); font: 800 1.75rem/1 var(--font-display); }
+    .landing-tutor .bubble strong::after { content: none; }
+    .landing-tutor .bubble::after { left: 4.5rem; right: auto; top: 100%; translate: none; border-top-color: #fff; border-bottom: 0; border-left: 13px solid transparent; border-right-color: transparent; }
+    .landing-tutor-head { display: none; }
+    .landing-tutor-body { display: block; height: clamp(7rem, 40vh - 8rem, 17rem); }
+
+    .landing-action { grid-area: 2 / 3; z-index: 1; align-self: end; padding: 0 0 1rem; }
+    .landing-teaser { margin-top: 1rem; padding: 0.875rem 1.125rem 1rem; font-size: 1.1875rem; }
+    .landing-credits { grid-area: 3 / 1 / 4 / -1; z-index: 1; margin: 0 calc(clamp(1.5rem, 4vw, 5rem) * -1); padding: 0.5rem clamp(1.5rem, 4vw, 5rem); background: var(--color-board); color: var(--color-chalk); }
+
+    .lens-body { --lens: calc(var(--figure) * 0.073); touch-action: none; }
     .lens-name .part-label span { max-width: 9rem; }
-    .lens-body { --figure: 95vh; --lens: 13vh; touch-action: none; }
   }
-  @media (min-width: 60rem) and (max-width: 75rem) and (min-height: 34rem) {
-    .lens-body { --figure: min(95vh, 62vw); --lens: calc(var(--figure) * 0.11); }
-    .lens-name .part-label span { max-width: 6.5rem; font-size: 1.0625rem; }
+  @media (min-width: 75rem) and (min-height: 36rem) {
+    .landing-top p span { display: inline; margin-left: 0.5rem; color: var(--color-muted); }
   }
 }
 

@@ -32,7 +32,7 @@ function spotUnder(x: number, y: number, current: number | null) {
   const nearest = SPOTS.reduce((best, _, i) => (score(i) < score(best) ? i : best), 0)
   return distance(x, y, SPOTS[nearest]) < 13 ? nearest : null
 }
-/** The lens stops a little short of the top and bottom, so it does not cover the text around the figure. */
+/** The lens stops a little short of the top and bottom, so that it stays on the page. */
 const lensAt = ([, x, y]: (typeof SPOTS)[number]) => ({ x, y: Math.min(Math.max(y, 9), 88) })
 
 /** Parts whose elementary question makes sense on its own. A new one is shown every day. */
@@ -43,12 +43,14 @@ const teaserOfTheDay = () => TEASERS[Math.floor(Date.now() / 86_400_000) % TEASE
  * A skeleton with a magnifier: organs and muscles show through the lens, which tours the body by itself.
  * A mouse takes the lens by moving over the figure and lets go with a click; a finger holds it only while touching.
  */
-function LensBody() {
+function LensBody({ onSpot }: { /** Called with the part under the lens, but not while the lens is between two parts. */ onSpot: (id: string) => void }) {
   const frame = useRef<HTMLDivElement>(null)
   const lens = useRef({ ...lensAt(SPOTS[TOUR[0]]), held: false, released: false })
   const [held, setHeld] = useState(false)
   const [spot, setSpot] = useState<number | null>(TOUR[0])
   const t = useScript()
+
+  useEffect(() => { if (spot !== null) onSpot(SPOTS[spot][0]) }, [spot, onSpot])
 
   const place = (x: number, y: number) => {
     Object.assign(lens.current, { x, y })
@@ -60,9 +62,14 @@ function LensBody() {
   useEffect(() => {
     place(lens.current.x, lens.current.y)
     if (held || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    // On large screens the figure runs off the bottom of the page, so the tour skips what is not in view.
+    const inView = (i: number) => {
+      const r = frame.current!.getBoundingClientRect()
+      return r.top + (r.height * SPOTS[i][2]) / 100 + r.height * 0.05 < innerHeight
+    }
     // Goes on to the stop nearest to where the lens was let go.
     const { x: x0, y: y0 } = lens.current
-    let stop = TOUR.reduce((best, i, n) => (distance(x0, y0, SPOTS[i]) < distance(x0, y0, SPOTS[TOUR[best]]) ? n : best), 0)
+    let stop = TOUR.reduce((best, i, n) => (inView(i) && distance(x0, y0, SPOTS[i]) < distance(x0, y0, SPOTS[TOUR[best]]) ? n : best), 0)
     let rest = 0
     let id = 0
     let last = performance.now()
@@ -78,7 +85,8 @@ function LensBody() {
         setSpot(left < 5 ? TOUR[stop] : null)
       } else if ((rest += dt) > REST_SECONDS) {
         rest = 0
-        stop = (stop + 1) % TOUR.length
+        do stop = (stop + 1) % TOUR.length
+        while (stop !== 0 && !inView(TOUR[stop]))
       }
       id = requestAnimationFrame(step)
     }
@@ -126,6 +134,27 @@ function LensBody() {
   )
 }
 
+/** The tutor explains whatever is under the lens, in the words of the atlas. */
+function LandingTutor({ id }: { id: string }) {
+  const t = useScript()
+  const who = useAppState((s) => s.character)
+  const [speaking, setSpeaking] = useState(false)
+  useEffect(() => {
+    setSpeaking(true)
+    const timer = setTimeout(() => setSpeaking(false), 1800)
+    return () => clearTimeout(timer)
+  }, [id])
+  const part = findPart(id)
+  // Like the figure, this only shows what the atlas offers, so screen readers skip the constant changes.
+  return (
+    <div className="landing-tutor" aria-hidden="true">
+      <div className="bubble"><p><strong>{t(part.name)}</strong> {t(part.elementary)}</p></div>
+      <Character who={who} mood="explaining" speaking={speaking} className="landing-tutor-body" />
+      <span className="landing-tutor-head"><Character who={who} headOnly mood="explaining" speaking={speaking} /></span>
+    </div>
+  )
+}
+
 export function Landing() {
   const t = useScript()
   const script = useAppState((s) => s.script)
@@ -133,34 +162,26 @@ export function Landing() {
   // The 3D part starts loading while the pupil looks at the landing page.
   useEffect(() => { void import('./Scene') }, [])
   const [teaser] = useState(teaserOfTheDay)
+  const [underLens, setUnderLens] = useState(SPOTS[TOUR[0]][0])
   const begin = (level: Level) => { setLevel(level); enterAtlas() }
-  const buttonClass = 'min-h-14 flex-1 px-4 text-lg font-bold md:min-h-16 md:flex-none md:px-5 md:text-xl xl:px-8'
+  const buttonClass = 'min-h-14 bg-board px-3 text-lg font-bold text-chalk hover:bg-board-dark lg:min-h-16 lg:text-xl'
 
   return (
     <main className="landing">
-      <div className="landing-script">
+      <div className="landing-top">
+        <p><strong>{t('Zaviri u ljudsko telo')}</strong> <span>{t('Pomeri lupu i vidi šta je ispod kostiju.')}</span></p>
         <Toggle name={t('Pismo')} value={script} onSelect={setScript} options={[['latin', 'Latinica'], ['cyrillic', 'Ћирилица']]} />
       </div>
-      <div className="landing-text">
-        <h1 className="display landing-name">{t('Telopis')}</h1>
-        <p className="landing-tagline">{t('Zaviri u ljudsko telo')}</p>
-        <div className="landing-intro">
-          <span className="landing-tutors" aria-hidden="true">
-            {(['female', 'male'] as const).map((who) => (
-              <span key={who}><Character who={who} headOnly mood="explaining" speaking={false} /></span>
-            ))}
-          </span>
-          <p>{t('Klikni na kost, mišić ili organ, a nastavnica ili nastavnik će ti ga objasniti.')}</p>
-        </div>
+      <div className="landing-stage">
+        <h1 className="landing-name">{t('Telopis')}</h1>
+        <LensBody onSpot={setUnderLens} />
       </div>
-      <div className="landing-figure"><LensBody /></div>
+      <LandingTutor id={underLens} />
       <div className="landing-action">
-        <div className="landing-start">
-          <h2 className="text-lg font-semibold">{t('U koju školu ideš?')}</h2>
-          <div className="mt-2.5 flex gap-3">
-            <button type="button" onClick={() => begin('elementary')} className={`${buttonClass} bg-board text-chalk hover:bg-board-dark`}>{t('Osnovna')}</button>
-            <button type="button" onClick={() => begin('high')} className={`${buttonClass} bg-board text-chalk hover:bg-board-dark`}>{t('Srednja')}</button>
-          </div>
+        <h2 className="text-lg font-bold lg:text-2xl">{t('U koju školu ideš?')}</h2>
+        <div className="mt-2 grid grid-cols-2 gap-3 lg:mt-3">
+          <button type="button" onClick={() => begin('elementary')} className={buttonClass}>{t('Osnovna')}</button>
+          <button type="button" onClick={() => begin('high')} className={buttonClass}>{t('Srednja')}</button>
         </div>
         <button type="button" onClick={() => { setLevel('elementary'); askAbout(teaser) }} className="landing-teaser">
           <span>{t('Pitanje dana')}</span>
