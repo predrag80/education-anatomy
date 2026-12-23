@@ -129,14 +129,16 @@
   .landing-teaser span { display: block; font-size: 0.9375em; }
   .landing-teaser:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
 
-  /* On large screens the name fills the page and the figure stands in front of it, cut off by the edge of the screen like on a poster. */
+  /* On large screens the name fills the page and the whole body stands in front of it. */
   /* Only on wide screens: on a nearly square one the hand would reach the text beside it. */
   @media (min-width: 60rem) and (min-height: 36rem) and (min-aspect-ratio: 5/4) {
     .landing { height: 100dvh; padding: 0 clamp(1.5rem, 4vw, 5rem); grid-template: auto minmax(0, 1fr) auto / min(21.25rem, 27vw) minmax(0, 1fr) min(21.25rem, 27vw); }
     .landing-top { grid-area: 1 / 1 / 2 / -1; padding-top: 0.75rem; }
     .landing-top p { font-size: 1.25rem; }
-    .landing-stage { position: absolute; inset: 0; margin: 0; }
-    .landing-stage > *, .landing-stage::before { --u: min(33.4cqw, 55cqh); --rise: 0px; }
+    .landing-stage { position: absolute; inset: 0 0 2rem; margin: 0; }
+    .landing-stage > *, .landing-stage::before { --u: min(33.4cqw, 57cqh); --rise: -2.5cqh; }
+    /* Paler than on phones, so the letters stand out from it. */
+    .landing-stage::before { top: auto; bottom: 6cqh; width: 78cqh; background: color-mix(in srgb, var(--color-sage) 45%, var(--color-mist)); }
     /* At this size a dark name would outshout the figure and the buttons, so it steps back. */
     .landing-name { color: #a3c2b2; }
 
@@ -152,8 +154,12 @@
     .landing-teaser { margin-top: 1rem; padding: 0.875rem 1.125rem 1rem; font-size: 1.1875rem; }
     .landing-credits { grid-area: 3 / 1 / 4 / -1; z-index: 1; margin: 0 calc(clamp(1.5rem, 4vw, 5rem) * -1); padding: 0.5rem clamp(1.5rem, 4vw, 5rem); background: var(--color-board); color: var(--color-chalk); }
 
-    .lens-body { --lens: calc(var(--figure) * 0.073); touch-action: none; }
+    .lens-body { --figure: 95cqh; --lens: calc(var(--figure) * 0.1); top: 3cqh; touch-action: none; }
     .lens-name .part-label span { max-width: 9rem; }
+  }
+  /* No room for the name between the figure and the text beside it. The tutor's bubble says it anyway. */
+  @media (min-width: 60rem) and (max-width: 84rem) and (min-height: 36rem) and (min-aspect-ratio: 5/4), (min-width: 60rem) and (min-height: 36rem) and (min-aspect-ratio: 5/4) and (max-aspect-ratio: 3/2) {
+    .lens-name { display: none; }
   }
   @media (min-width: 75rem) and (min-height: 36rem) and (min-aspect-ratio: 5/4) {
     .landing-top p span { display: inline; margin-left: 0.5rem; color: var(--color-muted); }

@@ -62,18 +62,15 @@ function LensBody({ onSpot }: { /** Called with the part under the lens, but not
   useEffect(() => {
     place(lens.current.x, lens.current.y)
     if (held || matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    // On large screens the figure runs off the bottom of the page, so the tour skips what is not in view.
-    const inView = (i: number) => {
-      const r = frame.current!.getBoundingClientRect()
-      return r.top + (r.height * SPOTS[i][2]) / 100 + r.height * 0.05 < innerHeight
-    }
     // Goes on to the stop nearest to where the lens was let go.
     const { x: x0, y: y0 } = lens.current
-    let stop = TOUR.reduce((best, i, n) => (inView(i) && distance(x0, y0, SPOTS[i]) < distance(x0, y0, SPOTS[TOUR[best]]) ? n : best), 0)
+    let stop = TOUR.reduce((best, i, n) => (distance(x0, y0, SPOTS[i]) < distance(x0, y0, SPOTS[TOUR[best]]) ? n : best), 0)
     let rest = 0
     let id = 0
     let last = performance.now()
     const step = (now: number) => {
+      // A frame may still be waiting when the lens is taken, and must not wipe the name.
+      if (lens.current.held) return
       const dt = Math.min((now - last) / 1000, 0.1)
       last = now
       const target = lensAt(SPOTS[TOUR[stop]]), { x, y } = lens.current
@@ -85,8 +82,7 @@ function LensBody({ onSpot }: { /** Called with the part under the lens, but not
         setSpot(left < 5 ? TOUR[stop] : null)
       } else if ((rest += dt) > REST_SECONDS) {
         rest = 0
-        do stop = (stop + 1) % TOUR.length
-        while (stop !== 0 && !inView(TOUR[stop]))
+        stop = (stop + 1) % TOUR.length
       }
       id = requestAnimationFrame(step)
     }
@@ -126,8 +122,8 @@ function LensBody({ onSpot }: { /** Called with the part under the lens, but not
       <div className="lens" />
       {spot !== null && (
         <div className="lens-name" style={{ left: `${SPOTS[spot][1]}%`, top: `${SPOTS[spot][2]}%` }}>
-          {/* On the far arm the name points inwards, so it stays clear of the text beside the figure. */}
-          <div className="part-label" data-left={SPOTS[spot][1] > 62}><i /><span>{t(findPart(SPOTS[spot][0]).name)}</span></div>
+          {/* On the far arm and the legs the name is on the left, clear of the buttons beside the figure. */}
+          <div className="part-label" data-left={SPOTS[spot][1] > 62 || SPOTS[spot][2] > 60}><i /><span>{t(findPart(SPOTS[spot][0]).name)}</span></div>
         </div>
       )}
     </div>
