@@ -130,7 +130,8 @@
   .landing-teaser:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
 
   /* On large screens the name fills the page and the figure stands in front of it, cut off by the edge of the screen like on a poster. */
-  @media (min-width: 60rem) and (min-height: 36rem) {
+  /* Only on wide screens: on a nearly square one the hand would reach the text beside it. */
+  @media (min-width: 60rem) and (min-height: 36rem) and (min-aspect-ratio: 5/4) {
     .landing { height: 100dvh; padding: 0 clamp(1.5rem, 4vw, 5rem); grid-template: auto minmax(0, 1fr) auto / min(21.25rem, 27vw) minmax(0, 1fr) min(21.25rem, 27vw); }
     .landing-top { grid-area: 1 / 1 / 2 / -1; padding-top: 0.75rem; }
     .landing-top p { font-size: 1.25rem; }
@@ -154,7 +155,7 @@
     .lens-body { --lens: calc(var(--figure) * 0.073); touch-action: none; }
     .lens-name .part-label span { max-width: 9rem; }
   }
-  @media (min-width: 75rem) and (min-height: 36rem) {
+  @media (min-width: 75rem) and (min-height: 36rem) and (min-aspect-ratio: 5/4) {
     .landing-top p span { display: inline; margin-left: 0.5rem; color: var(--color-muted); }
   }
 }
